@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tra cứu Lịch sử Thiết bị</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/vn.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-soft: #e0f2fe;
+      --success: #059669;
+      --success-hover: #047857;
+      --success-soft: #d1fae5;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 40px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 100%);
+      color: #fff;
+      padding: 18px 16px 26px;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: #bae6fd;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e0f2fe;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
+
+    .status-dot.ok { background: #34d399; }
+    .status-dot.err { background: #f87171; }
+    .status-dot.loading {
+      background: #fbbf24;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: -14px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Query Form */
+    .query-card {
+      padding: 16px;
+    }
+
+    .query-form {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .query-form {
+        grid-template-columns: 160px 1fr 1fr auto;
+        align-items: end;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .field input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .field input:disabled,
+    .field input[readonly]:not(.flatpickr-input) {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+      cursor: not-allowed;
+      opacity: 0.9;
+    }
+
+    .flatpickr-calendar {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      border: 1px solid var(--border);
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.selected:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .actions {
+        display: flex;
+        gap: 10px;
+      }
+    }
+
+    .btn {
+      height: 44px;
+      padding: 0 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-excel {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-excel:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    /* Alert */
+    .alert {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 500;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .alert.show {
+      display: flex;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .alert-info {
+      background: var(--primary-soft);
+      color: #075985;
+      border: 1px solid #bae6fd;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .kpi-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-value {
+        font-size: 1.55rem;
+      }
+    }
+
+    .kpi-unit {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Chart Card */
+    .chart-card {
+      padding: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 290px;
+      width: 100%;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .chart-wrap:active {
+      cursor: grabbing;
+    }
+
+    @media (min-width: 768px) {
+      .chart-wrap {
+        height: 360px;
+      }
+    }
+
+    .chart-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .chart-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .step-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper button:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .stepper input {
+      width: 62px;
+      height: 34px;
+      border: none;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: center;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+    }
+
+    .step-presets {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .chart-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Data Section */
+    .data-card {
+      padding: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .toolbar-left {
+        width: auto;
+      }
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .filter-group {
+        width: auto;
+      }
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .select-input {
+      height: 38px;
+      padding: 0 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .select-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .filter-select {
+      flex: 1 1 140px;
+      min-width: 140px;
+    }
+
+    @media (min-width: 768px) {
+      .filter-select {
+        flex: 0 0 auto;
+      }
+    }
+
+    .btn-clear-filter {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: #991b1b;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-clear-filter:hover {
+      background: #fecaca;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .view-toggle button {
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Desktop Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 820px;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 11px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    thead th:first-child,
+    tbody td:first-child {
+      text-align: left;
+    }
+
+    thead th:hover {
+      color: var(--primary);
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Mobile Card List */
+    .mobile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface-alt);
+    }
+
+    .record-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .record-time {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bat-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: #065f46;
+    }
+
+    .bat-badge.low {
+      background: var(--warning-soft);
+      color: #92400e;
+    }
+
+    .bat-badge.crit {
+      background: var(--danger-soft);
+      color: #991b1b;
+    }
+
+    .record-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 12px;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .page-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Empty & Loading states */
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      margin-top: 8px;
+      font-size: 0.92rem;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Tra cứu Lịch sử Thiết bị</h1>
+          <p>Lưu lượng • Áp suất • Vận tốc • Sản lượng • Pin</p>
+        </div>
+      </div>
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Sẵn sàng truy vấn</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Query Form (Exactly 3 parameters) -->
+    <section class="card query-card">
+      <form class="query-form" id="queryForm">
+        <div class="field">
+          <label for="idDevice">ID Thiết bị (Cố định)</label>
+          <input type="text" id="idDevice" value="1116" readonly disabled />
+        </div>
+        <div class="field">
+          <label for="dateFrom">Từ thời gian (dd/mm/yyyy HH:mm)</label>
+          <input type="text" id="dateFrom" value="11/11/2026 00:00" placeholder="dd/mm/yyyy HH:mm" required />
+        </div>
+        <div class="field">
+          <label for="dateTo">Đến thời gian (dd/mm/yyyy HH:mm)</label>
+          <input type="text" id="dateTo" value="30/11/2026 11:00" placeholder="dd/mm/yyyy HH:mm" required />
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="btnQuery">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <span>Truy vấn</span>
+          </button>
+          <button type="button" class="btn btn-excel" id="btnExport" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Xuất Excel</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div class="alert alert-error" id="errorAlert"></div>
+
+    <!-- KPI Summary -->
+    <section class="kpi-grid hidden" id="kpiSection">
+      <div class="card kpi-card">
+        <div class="kpi-label">Lưu lượng (TB / Max)</div>
+        <div class="kpi-value tabular"><span id="kpiFlowAvg">-</span><span class="kpi-unit">m³/h</span></div>
+        <div class="kpi-sub tabular" id="kpiFlowSub">Max: - | Vận tốc TB: - m/s</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Áp suất Vào / Ra (TB)</div>
+        <div class="kpi-value tabular"><span id="kpiPinAvg">-</span> / <span id="kpiPoutAvg">-</span><span class="kpi-unit">bar</span></div>
+        <div class="kpi-sub tabular" id="kpiPSub">Chênh áp TB: - bar</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Sản lượng thuận tăng</div>
+        <div class="kpi-value tabular"><span id="kpiFwdDelta">-</span><span class="kpi-unit">m³</span></div>
+        <div class="kpi-sub tabular" id="kpiFwdSub">Mới nhất: - m³</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Pin mới nhất & Bản ghi</div>
+        <div class="kpi-value tabular"><span id="kpiBattery">-</span><span class="kpi-unit">V</span></div>
+        <div class="kpi-sub tabular" id="kpiCountSub">0 bản ghi</div>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="card chart-card hidden" id="chartSection">
+      <div class="section-header">
+        <h2 class="section-title">Biểu đồ trực quan</h2>
+        <div class="tabs" id="chartTabs">
+          <button type="button" class="tab-btn active" data-tab="flow">Lưu lượng & Vận tốc</button>
+          <button type="button" class="tab-btn" data-tab="pressure">Áp suất Vào / Ra</button>
+          <button type="button" class="tab-btn" data-tab="total">Sản lượng & Pin</button>
+        </div>
+      </div>
+      <div class="chart-controls">
+        <div class="step-controls">
+          <span class="step-label">Bước thời gian (phút):</span>
+          <div class="stepper">
+            <button type="button" id="btnStepDown" title="Giảm 5 phút">−5</button>
+            <input type="number" id="chartStepInput" class="tabular" value="15" min="5" max="1440" step="5" aria-label="Bước thời gian theo phút (bội của 5)" />
+            <button type="button" id="btnStepUp" title="Tăng 5 phút">+5</button>
+          </div>
+          <div class="step-presets" id="stepPresets">
+            <button type="button" class="preset-btn" data-step="5">5'</button>
+            <button type="button" class="preset-btn" data-step="10">10'</button>
+            <button type="button" class="preset-btn active" data-step="15">15'</button>
+            <button type="button" class="preset-btn" data-step="30">30'</button>
+            <button type="button" class="preset-btn" data-step="60">60'</button>
+            <button type="button" class="preset-btn" data-step="180">3h</button>
+            <button type="button" class="preset-btn" data-step="1440">1 ngày</button>
+          </div>
+        </div>
+        <div class="chart-nav">
+          <button type="button" class="nav-btn" id="btnPanLeft" title="Cuộn sang trái">◀</button>
+          <button type="button" class="nav-btn" id="btnPanRight" title="Cuộn sang phải">▶</button>
+          <button type="button" class="nav-btn" id="btnZoomIn" title="Phóng to">＋</button>
+          <button type="button" class="nav-btn" id="btnZoomOut" title="Thu nhỏ">−</button>
+          <button type="button" class="nav-btn" id="btnZoomReset" title="Xem toàn bộ">Xem tất cả</button>
+          <span class="chart-meta tabular" id="chartMeta">Bước: 15 phút</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="historyChart"></canvas>
+      </div>
+      <div class="chart-hint">💡 Kéo ngang để cuộn thời gian • Lăn chuột hoặc chụm 2 ngón để phóng to / thu nhỏ</div>
+    </section>
+
+    <!-- Data Table / Mobile Cards -->
+    <section class="card data-card hidden" id="dataSection">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <h2 class="section-title">Chi tiết dữ liệu</h2>
+          <div class="filter-group">
+            <select class="select-input filter-select" id="filterDay" aria-label="Lọc theo ngày">
+              <option value="">Tất cả các ngày</option>
+            </select>
+            <select class="select-input filter-select" id="filterHour" aria-label="Lọc theo khung giờ">
+              <option value="">Cả ngày (00h–24h)</option>
+              <optgroup label="Theo buổi">
+                <option value="shift:morning">Sáng (06:00 – 11:59)</option>
+                <option value="shift:afternoon">Chiều (12:00 – 17:59)</option>
+                <option value="shift:evening">Tối (18:00 – 21:59)</option>
+                <option value="shift:night">Đêm (22:00 – 05:59)</option>
+              </optgroup>
+              <optgroup label="Theo từng giờ" id="hourOptGroup"></optgroup>
+            </select>
+            <button type="button" class="btn-clear-filter hidden" id="btnClearFilter">✕ Xóa lọc</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <select class="select-input" id="pageSizeSelect" aria-label="Số dòng mỗi trang">
+            <option value="20">20 / trang</option>
+            <option value="50" selected>50 / trang</option>
+            <option value="100">100 / trang</option>
+            <option value="500">500 / trang</option>
+          </select>
+          <div class="view-toggle" id="viewToggle">
+            <button type="button" data-view="cards" id="btnViewCards">Thẻ</button>
+            <button type="button" data-view="table" id="btnViewTable">Bảng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="date_time_module">Thời gian ↕</th>
+              <th data-sort="flowrate">Lưu lượng ↕</th>
+              <th data-sort="velocity">Vận tốc ↕</th>
+              <th data-sort="pressure_in">Áp vào ↕</th>
+              <th data-sort="pressure_out">Áp ra ↕</th>
+              <th data-sort="forward_flow_total">Tổng thuận ↕</th>
+              <th data-sort="reserve_flow_total">Tổng ngược ↕</th>
+              <th data-sort="battery">Pin (V) ↕</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="tabular"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Card View -->
+      <div class="mobile-list hidden" id="mobileList"></div>
+
+      <div class="pagination">
+        <div id="pageInfo" class="tabular">Hiển thị 0 - 0 / 0</div>
+        <div class="page-btns">
+          <button type="button" class="page-btn" id="btnPrev">← Trước</button>
+          <span id="pageNum" class="tabular" style="padding: 0 6px; font-weight: 600;">1 / 1</span>
+          <button type="button" class="page-btn" id="btnNext">Sau →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card empty-state" id="emptyState">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <p id="emptyMsg">Nhập <strong>ID Thiết bị</strong> và chọn <strong>2 mốc thời gian</strong> rồi bấm <strong>Truy vấn</strong> để xem dữ liệu.</p>
+    </section>
+  </main>
+
+  <script>
+    const FIXED_DEVICE_ID = '1116';
+
+    const state = {
+      rawData: [],
+      filteredData: [],
+      sortKey: 'date_time_module',
+      sortDir: 'desc',
+      page: 1,
+      pageSize: 50,
+      activeTab: 'flow',
+      chartStepMinutes: 15,
+      viewMode: window.innerWidth < 768 ? 'cards' : 'table',
+      chart: null,
+      lastQuery: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDateTimeForApi(vnValue) {
+      // Input: "11/11/2026 00:00" -> Output: "2026-11-11 00:00"
+      const m = String(vnValue || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})$/);
+      if (m) {
+        return `${m[3]}-${pad2(m[2])}-${pad2(m[1])} ${pad2(m[4])}:${pad2(m[5])}`;
+      }
+      return String(vnValue || '').replace('T', ' ').slice(0, 16);
+    }
+
+    function formatDateTimeVN(apiStr) {
+      // Input: "2026-11-19 00:00:00" -> Output: "19/11/2026 00:00:00"
+      const m = String(apiStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}${m[4]}` : (apiStr || '-');
+    }
+
+    function fmtNum(val, digits = 2) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '-';
+      return Number(val).toLocaleString('vi-VN', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
+    }
+
+    function setStatus(type, text) {
+      const dot = $('statusDot');
+      dot.className = 'status-dot' + (type ? ' ' + type : '');
+      $('statusText').textContent = text;
+    }
+
+    function showError(msg) {
+      const el = $('errorAlert');
+      if (!msg) {
+        el.classList.remove('show');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function setLoading(loading) {
+      const btn = $('btnQuery');
+      btn.disabled = loading;
+      if (loading) {
+        btn.innerHTML = '<span class="spinner"></span><span>Đang tải...</span>';
+        setStatus('loading', 'Đang truy vấn API...');
+      } else {
+        btn.innerHTML = `
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <span>Truy vấn</span>`;
+      }
+    }
+
+    async function fetchHistory(idDevice, dateFrom, dateTo) {
+      const params = new URLSearchParams({
+        idDevice: idDevice.trim(),
+        dateFrom,
+        dateTo,
+      });
+
+      const isLocalServer =
+        window.location.protocol === 'http:' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          /^(\d+\.){3}\d+$/.test(window.location.hostname));
+
+      const directUrl = `http://118.69.70.159:3114/api/v1/history?${params.toString()}`;
+      const url = isLocalServer ? `/api/history?${params.toString()}` : directUrl;
+
+      let res;
+      try {
+        res = await fetch(url);
+      } catch (netErr) {
+        if (window.location.protocol === 'https:') {
+          throw new Error(
+            'Trình duyệt đang chặn gọi API HTTP (http://118.69.70.159:3114) từ trang HTTPS (GitHub Pages). ' +
+            'Để dùng trên Chrome/Edge máy tính: bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cài đặt trang web → Nội dung không an toàn (Insecure content) → Cho phép (Allow), rồi tải lại trang.'
+          );
+        }
+        throw netErr;
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error((data && data.error) || `Lỗi HTTP ${res.status}`);
+      }
+      if (!data || !Array.isArray(data.data)) {
+        throw new Error('Dữ liệu trả về không đúng định dạng { data: [...] }');
+      }
+      return data.data;
+    }
+
+    function updateKPIs(rows) {
+      const n = rows.length;
+      const avg = (key) => rows.reduce((s, r) => s + (Number(r[key]) || 0), 0) / n;
+      const max = (key) => Math.max(...rows.map((r) => Number(r[key]) || 0));
+
+      // Sort chronologically for delta & latest
+      const chrono = [...rows].sort((a, b) => String(a.date_time_module).localeCompare(String(b.date_time_module)));
+      const first = chrono[0];
+      const last = chrono[chrono.length - 1];
+
+      const flowAvg = avg('flowrate');
+      const flowMax = max('flowrate');
+      const velAvg = avg('velocity');
+      const pinAvg = avg('pressure_in');
+      const poutAvg = avg('pressure_out');
+      const fwdDelta = (Number(last.forward_flow_total) || 0) - (Number(first.forward_flow_total) || 0);
+
+      $('kpiFlowAvg').textContent = fmtNum(flowAvg, 2);
+      $('kpiFlowSub').textContent = `Max: ${fmtNum(flowMax, 2)} m³/h • Vận tốc TB: ${fmtNum(velAvg, 3)} m/s`;
+
+      $('kpiPinAvg').textContent = fmtNum(pinAvg, 2);
+      $('kpiPoutAvg').textContent = fmtNum(poutAvg, 2);
+      $('kpiPSub').textContent = `Chênh áp TB: ${fmtNum(pinAvg - poutAvg, 2)} bar`;
+
+      $('kpiFwdDelta').textContent = fmtNum(fwdDelta, 2);
+      $('kpiFwdSub').textContent = `Mới nhất: ${fmtNum(last.forward_flow_total, 2)} m³`;
+
+      $('kpiBattery').textContent = fmtNum(last.battery, 2);
+      $('kpiCountSub').textContent = `${n.toLocaleString('vi-VN')} bản ghi • Thiết bị #${last.id_device}`;
+    }
+
+    function parseApiDate(str) {
+      const m = String(str || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+    }
+
+    function normalizeStepMinutes(val) {
+      const n = Math.round((Number(val) || 5) / 5) * 5;
+      return Math.max(5, Math.min(1440, n));
+    }
+
+    function setChartStep(minutes) {
+      const step = normalizeStepMinutes(minutes);
+      state.chartStepMinutes = step;
+      $('chartStepInput').value = step;
+      document.querySelectorAll('#stepPresets .preset-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.step) === step);
+      });
+      if (state.rawData.length) renderChart();
+    }
+
+    function aggregateByMinutes(rows, stepMinutes) {
+      const stepMs = stepMinutes * 60 * 1000;
+      const buckets = new Map();
+
+      for (const r of rows) {
+        const dt = parseApiDate(r.date_time_module);
+        if (!dt) continue;
+        const bucketMs = Math.floor(dt.getTime() / stepMs) * stepMs;
+        let b = buckets.get(bucketMs);
+        if (!b) {
+          b = {
+            ts: bucketMs,
+            count: 0,
+            flowrate: 0,
+            velocity: 0,
+            pressure_in: 0,
+            pressure_out: 0,
+            battery: 0,
+            forward_flow_total: 0,
+            reserve_flow_total: 0,
+          };
+          buckets.set(bucketMs, b);
+        }
+        b.count++;
+        b.flowrate += Number(r.flowrate) || 0;
+        b.velocity += Number(r.velocity) || 0;
+        b.pressure_in += Number(r.pressure_in) || 0;
+        b.pressure_out += Number(r.pressure_out) || 0;
+        b.battery += Number(r.battery) || 0;
+        b.forward_flow_total = Number(r.forward_flow_total) || 0;
+        b.reserve_flow_total = Number(r.reserve_flow_total) || 0;
+      }
+
+      return [...buckets.values()]
+        .sort((a, b) => a.ts - b.ts)
+        .map((b) => {
+          const d = new Date(b.ts);
+          const label = `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+          return {
+            label,
+            flowrate: +(b.flowrate / b.count).toFixed(4),
+            velocity: +(b.velocity / b.count).toFixed(4),
+            pressure_in: +(b.pressure_in / b.count).toFixed(3),
+            pressure_out: +(b.pressure_out / b.count).toFixed(3),
+            battery: +(b.battery / b.count).toFixed(3),
+            forward_flow_total: b.forward_flow_total,
+            reserve_flow_total: b.reserve_flow_total,
+          };
+        });
+    }
+
+    function renderChart() {
+      const chrono = [...state.rawData].sort((a, b) =>
+        String(a.date_time_module).localeCompare(String(b.date_time_module))
+      );
+      const pts = aggregateByMinutes(chrono, state.chartStepMinutes);
+      const labels = pts.map((r) => r.label);
+      const defaultWindow = window.innerWidth < 640 ? 28 : 60;
+      const initMin = pts.length > defaultWindow ? pts.length - defaultWindow : 0;
+      const initMax = Math.max(0, pts.length - 1);
+      $('chartMeta').textContent = `Bước: ${state.chartStepMinutes}' • ${pts.length.toLocaleString('vi-VN')} điểm`;
+
+      const showPoints = pts.length <= 40 ? 3 : 2;
+      let datasets = [];
+      let scales = {
+        x: {
+          min: initMin,
+          max: initMax,
+          ticks: { maxTicksLimit: window.innerWidth < 640 ? 5 : 10, font: { size: 11 } },
+          grid: { display: false },
+        },
+        y: {
+          position: 'left',
+          ticks: { font: { size: 11 } },
+          grid: { color: '#e2e8f0' },
+        },
+        y1: {
+          position: 'right',
+          ticks: { font: { size: 11 } },
+          grid: { drawOnChartArea: false },
+        },
+      };
+
+      if (state.activeTab === 'flow') {
+        datasets = [
+          {
+            label: 'Lưu lượng (m³/h)',
+            data: pts.map((r) => Number(r.flowrate)),
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: showPoints,
+            yAxisID: 'y',
+          },
+          {
+            label: 'Vận tốc (m/s)',
+            data: pts.map((r) => Number(r.velocity)),
+            borderColor: '#0d9488',
+            backgroundColor: 'transparent',
+            tension: 0.25,
+            pointRadius: showPoints,
+            yAxisID: 'y1',
+          },
+        ];
+      } else if (state.activeTab === 'pressure') {
+        datasets = [
+          {
+            label: 'Áp suất vào (bar)',
+            data: pts.map((r) => Number(r.pressure_in)),
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.08)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: showPoints,
+            yAxisID: 'y',
+          },
+          {
+            label: 'Áp suất ra (bar)',
+            data: pts.map((r) => Number(r.pressure_out)),
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.08)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: showPoints,
+            yAxisID: 'y',
+          },
+        ];
+        delete scales.y1;
+      } else {
+        datasets = [
+          {
+            label: 'Tổng thuận (m³)',
+            data: pts.map((r) => Number(r.forward_flow_total)),
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            fill: true,
+            tension: 0.2,
+            pointRadius: showPoints,
+            yAxisID: 'y',
+          },
+          {
+            label: 'Pin (V)',
+            data: pts.map((r) => Number(r.battery)),
+            borderColor: '#dc2626',
+            backgroundColor: 'transparent',
+            tension: 0.2,
+            pointRadius: showPoints,
+            yAxisID: 'y1',
+          },
+        ];
+      }
+
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart($('historyChart'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: pts.length > 400 ? false : { duration: 250 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 12, usePointStyle: true, font: { size: 12 } },
+            },
+            zoom: {
+              limits: {
+                x: { min: 0, max: Math.max(0, pts.length - 1), minRange: 5 },
+              },
+              pan: {
+                enabled: true,
+                mode: 'x',
+              },
+              zoom: {
+                wheel: { enabled: true },
+                pinch: { enabled: true },
+                mode: 'x',
+              },
+            },
+          },
+          scales,
+        },
+      });
+    }
+
+    function populateDateFilter(rows) {
+      const counts = new Map();
+      for (const r of rows) {
+        const raw = String(r.date_time_module || '').slice(0, 10); // YYYY-MM-DD
+        if (raw.length === 10) {
+          counts.set(raw, (counts.get(raw) || 0) + 1);
+        }
+      }
+      const days = [...counts.keys()].sort((a, b) => b.localeCompare(a));
+      const sel = $('filterDay');
+      sel.innerHTML = `<option value="">Tất cả (${days.length} ngày)</option>` +
+        days.map((d) => {
+          const [y, m, day] = d.split('-');
+          return `<option value="${d}">${day}/${m}/${y} (${counts.get(d)} dòng)</option>`;
+        }).join('');
+      $('filterHour').value = '';
+    }
+
+    function applyFilterAndSort() {
+      const dayVal = $('filterDay').value;
+      const hourVal = $('filterHour').value;
+      $('btnClearFilter').classList.toggle('hidden', !dayVal && !hourVal);
+
+      let list = state.rawData;
+      if (dayVal) {
+        list = list.filter((r) => String(r.date_time_module || '').startsWith(dayVal));
+      }
+      if (hourVal) {
+        list = list.filter((r) => {
+          const h = Number(String(r.date_time_module || '').slice(11, 13));
+          if (Number.isNaN(h)) return false;
+          if (hourVal === 'shift:morning') return h >= 6 && h < 12;
+          if (hourVal === 'shift:afternoon') return h >= 12 && h < 18;
+          if (hourVal === 'shift:evening') return h >= 18 && h < 22;
+          if (hourVal === 'shift:night') return h >= 22 || h < 6;
+          return h === Number(hourVal);
+        });
+      }
+      const key = state.sortKey;
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      state.filteredData = [...list].sort((a, b) => {
+        if (key === 'date_time_module') {
+          return String(a[key] || '').localeCompare(String(b[key] || '')) * dir;
+        }
+        return ((Number(a[key]) || 0) - (Number(b[key]) || 0)) * dir;
+      });
+      state.page = 1;
+      renderData();
+    }
+
+    function updateViewToggleUI() {
+      $('btnViewCards').classList.toggle('active', state.viewMode === 'cards');
+      $('btnViewTable').classList.toggle('active', state.viewMode === 'table');
+      $('tableWrap').classList.toggle('hidden', state.viewMode !== 'table');
+      $('mobileList').classList.toggle('hidden', state.viewMode !== 'cards');
+    }
+
+    function renderData() {
+      updateViewToggleUI();
+      const total = state.filteredData.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      state.page = Math.min(state.page, totalPages);
+
+      const startIdx = (state.page - 1) * state.pageSize;
+      const endIdx = Math.min(startIdx + state.pageSize, total);
+      const slice = state.filteredData.slice(startIdx, endIdx);
+
+      // Table rows
+      $('tableBody').innerHTML = slice.map((r) => `
+        <tr>
+          <td><strong>${formatDateTimeVN(r.date_time_module)}</strong></td>
+          <td>${fmtNum(r.flowrate, 4)}</td>
+          <td>${fmtNum(r.velocity, 4)}</td>
+          <td>${fmtNum(r.pressure_in, 2)}</td>
+          <td>${fmtNum(r.pressure_out, 2)}</td>
+          <td>${fmtNum(r.forward_flow_total, 3)}</td>
+          <td>${fmtNum(r.reserve_flow_total, 4)}</td>
+          <td>${fmtNum(r.battery, 2)}</td>
+        </tr>
+      `).join('');
+
+      // Mobile cards
+      $('mobileList').innerHTML = slice.map((r) => {
+        const bat = Number(r.battery) || 0;
+        const batClass = bat < 10.5 ? 'crit' : bat < 11.8 ? 'low' : '';
+        return `
+          <div class="record-card tabular">
+            <div class="record-card-head">
+              <span class="record-time">${formatDateTimeVN(r.date_time_module)}</span>
+              <span class="bat-badge ${batClass}">Pin: ${fmtNum(r.battery, 2)} V</span>
+            </div>
+            <div class="record-grid">
+              <div class="metric-item">
+                <span class="metric-label">Lưu lượng</span>
+                <span class="metric-val">${fmtNum(r.flowrate, 3)} m³/h</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Vận tốc</span>
+                <span class="metric-val">${fmtNum(r.velocity, 4)} m/s</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Áp suất Vào / Ra</span>
+                <span class="metric-val">${fmtNum(r.pressure_in, 2)} / ${fmtNum(r.pressure_out, 2)} bar</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Tổng thuận</span>
+                <span class="metric-val">${fmtNum(r.forward_flow_total, 2)} m³</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Tổng ngược</span>
+                <span class="metric-val">${fmtNum(r.reserve_flow_total, 4)} m³</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">ID bản ghi</span>
+                <span class="metric-val">#${r.id ?? '-'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      $('pageInfo').textContent = total
+        ? `Hiển thị ${startIdx + 1} - ${endIdx} / ${total.toLocaleString('vi-VN')} bản ghi`
+        : 'Không có bản ghi phù hợp';
+      $('pageNum').textContent = `${state.page} / ${totalPages}`;
+      $('btnPrev').disabled = state.page <= 1;
+      $('btnNext').disabled = state.page >= totalPages;
+    }
+
+    function exportExcel() {
+      if (!state.rawData.length) return;
+      const q = state.lastQuery || { idDevice: 'data', dateFrom: '', dateTo: '' };
+      const safeFrom = q.dateFrom.replace(/[: ]/g, '-');
+      const safeTo = q.dateTo.replace(/[: ]/g, '-');
+      const baseName = `LichSu_ThietBi_${q.idDevice}_${safeFrom}_den_${safeTo}`;
+
+      const rows = state.filteredData.map((r, idx) => ({
+        'STT': idx + 1,
+        'ID Bản ghi': r.id,
+        'ID Thiết bị': r.id_device,
+        'Thời gian': formatDateTimeVN(r.date_time_module),
+        'Lưu lượng (m3/h)': Number(r.flowrate),
+        'Vận tốc (m/s)': Number(r.velocity),
+        'Áp suất vào (bar)': Number(r.pressure_in),
+        'Áp suất ra (bar)': Number(r.pressure_out),
+        'Tổng lưu lượng thuận (m3)': Number(r.forward_flow_total),
+        'Tổng lưu lượng ngược (m3)': Number(r.reserve_flow_total),
+        'Điện áp Pin (V)': Number(r.battery),
+      }));
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 6 }, { wch: 12 }, { wch: 12 }, { wch: 21 },
+          { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 17 },
+          { wch: 24 }, { wch: 24 }, { wch: 16 },
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'LichSuThietBi');
+        XLSX.writeFile(wb, `${baseName}.xlsx`);
+      } else {
+        // Offline CSV UTF-8 BOM fallback
+        const headers = Object.keys(rows[0]);
+        const csvLines = [
+          headers.join(','),
+          ...rows.map((row) => headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')),
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${baseName}.csv`;
+        a.click();
+      }
+    }
+
+    // Event bindings
+    $('queryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showError('');
+      const idDevice = FIXED_DEVICE_ID;
+      const dateFrom = formatDateTimeForApi($('dateFrom').value);
+      const dateTo = formatDateTimeForApi($('dateTo').value);
+
+      if (!idDevice || !dateFrom || !dateTo) {
+        showError('Vui lòng nhập đầy đủ ID Thiết bị và 2 mốc thời gian.');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const rows = await fetchHistory(idDevice, dateFrom, dateTo);
+        state.rawData = rows;
+        state.lastQuery = { idDevice, dateFrom, dateTo };
+
+        if (!rows.length) {
+          $('kpiSection').classList.add('hidden');
+          $('chartSection').classList.add('hidden');
+          $('dataSection').classList.add('hidden');
+          $('emptyState').classList.remove('hidden');
+          $('emptyMsg').textContent = `Không tìm thấy dữ liệu cho thiết bị ${idDevice} trong khoảng thời gian đã chọn.`;
+          $('btnExport').disabled = true;
+          setStatus('ok', '0 bản ghi');
+          return;
+        }
+
+        $('emptyState').classList.add('hidden');
+        $('kpiSection').classList.remove('hidden');
+        $('chartSection').classList.remove('hidden');
+        $('dataSection').classList.remove('hidden');
+        $('btnExport').disabled = false;
+
+        updateKPIs(rows);
+        renderChart();
+        populateDateFilter(rows);
+        applyFilterAndSort();
+        setStatus('ok', `${rows.length.toLocaleString('vi-VN')} bản ghi`);
+      } catch (err) {
+        showError(`Lỗi truy vấn: ${err.message}`);
+        setStatus('err', 'Truy vấn thất bại');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    $('btnExport').addEventListener('click', exportExcel);
+
+    $('chartTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      document.querySelectorAll('#chartTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeTab = btn.dataset.tab;
+      if (state.rawData.length) renderChart();
+    });
+
+    $('btnStepDown').addEventListener('click', () => setChartStep(state.chartStepMinutes - 5));
+    $('btnStepUp').addEventListener('click', () => setChartStep(state.chartStepMinutes + 5));
+    $('chartStepInput').addEventListener('change', (e) => setChartStep(e.target.value));
+    $('stepPresets').addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-btn');
+      if (!btn) return;
+      setChartStep(Number(btn.dataset.step));
+    });
+
+    $('btnZoomIn').addEventListener('click', () => {
+      if (state.chart && state.chart.zoom) state.chart.zoom(1.35);
+    });
+    $('btnZoomOut').addEventListener('click', () => {
+      if (state.chart && state.chart.zoom) state.chart.zoom(0.74);
+    });
+    $('btnPanLeft').addEventListener('click', () => {
+      if (state.chart && state.chart.pan) state.chart.pan({ x: 120 }, undefined, 'default');
+    });
+    $('btnPanRight').addEventListener('click', () => {
+      if (state.chart && state.chart.pan) state.chart.pan({ x: -120 }, undefined, 'default');
+    });
+    $('btnZoomReset').addEventListener('click', () => {
+      if (!state.chart) return;
+      state.chart.options.scales.x.min = 0;
+      state.chart.options.scales.x.max = Math.max(0, state.chart.data.labels.length - 1);
+      if (state.chart.resetZoom) state.chart.resetZoom();
+      state.chart.update();
+    });
+
+    $('filterDay').addEventListener('change', applyFilterAndSort);
+    $('filterHour').addEventListener('change', applyFilterAndSort);
+    $('btnClearFilter').addEventListener('click', () => {
+      $('filterDay').value = '';
+      $('filterHour').value = '';
+      applyFilterAndSort();
+    });
+    $('pageSizeSelect').addEventListener('change', (e) => {
+      state.pageSize = Number(e.target.value);
+      state.page = 1;
+      renderData();
+    });
+
+    $('viewToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      state.viewMode = btn.dataset.view;
+      renderData();
+    });
+
+    document.querySelectorAll('thead th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = key;
+          state.sortDir = 'desc';
+        }
+        applyFilterAndSort();
+      });
+    });
+
+    $('btnPrev').addEventListener('click', () => {
+      if (state.page > 1) {
+        state.page--;
+        renderData();
+      }
+    });
+
+    $('btnNext').addEventListener('click', () => {
+      const totalPages = Math.max(1, Math.ceil(state.filteredData.length / state.pageSize));
+      if (state.page < totalPages) {
+        state.page++;
+        renderData();
+      }
+    });
+
+    // Populate 00h..23h options, init Vietnamese datetime pickers & auto-query
+    window.addEventListener('DOMContentLoaded', () => {
+      $('hourOptGroup').innerHTML = Array.from({ length: 24 }, (_, h) => {
+        const hh = pad2(h);
+        return `<option value="${h}">${hh}:00 – ${hh}:59</option>`;
+      }).join('');
+
+      if (typeof flatpickr !== 'undefined') {
+        const fpConfig = {
+          locale: 'vn',
+          enableTime: true,
+          time_24hr: true,
+          dateFormat: 'd/m/Y H:i',
+          allowInput: true,
+          disableMobile: true,
+        };
+        flatpickr('#dateFrom', { ...fpConfig, defaultDate: '11/11/2026 00:00' });
+        flatpickr('#dateTo', { ...fpConfig, defaultDate: '30/11/2026 11:00' });
+      }
+      $('queryForm').requestSubmit();
+    });
+  </script>
+</body>
+</html>
