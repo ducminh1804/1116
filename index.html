@@ -1172,21 +1172,10 @@
           window.location.hostname === '127.0.0.1' ||
           /^(\d+\.){3}\d+$/.test(window.location.hostname));
 
-      const directUrl = `http://118.69.70.159:3114/api/v1/history?${params.toString()}`;
-      const url = isLocalServer ? `/api/history?${params.toString()}` : directUrl;
+      const httpsProxyUrl = `https://xgzynrjlwvwwdlpwrtnu.supabase.co/functions/v1/device-1116-proxy?${params.toString()}`;
+      const url = isLocalServer ? `/api/history?${params.toString()}` : httpsProxyUrl;
 
-      let res;
-      try {
-        res = await fetch(url);
-      } catch (netErr) {
-        if (window.location.protocol === 'https:') {
-          throw new Error(
-            'Trình duyệt đang chặn gọi API HTTP (http://118.69.70.159:3114) từ trang HTTPS (GitHub Pages). ' +
-            'Để dùng trên Chrome/Edge máy tính: bấm biểu tượng cài đặt bên trái thanh địa chỉ → Cài đặt trang web → Nội dung không an toàn (Insecure content) → Cho phép (Allow), rồi tải lại trang.'
-          );
-        }
-        throw netErr;
-      }
+      const res = await fetch(url);
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error((data && data.error) || `Lỗi HTTP ${res.status}`);
